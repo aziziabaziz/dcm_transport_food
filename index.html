@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Discrete Choice Model (DCM - 3 Users)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      font-family: Arial;
+      margin: 20px;
+    }
+
+    .card {
+      padding: 10px;
+      margin-bottom: 10px;
+      border: 1px solid #ccc;
+    }
+
+    canvas {
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>🚗 Discrete Choice Model (3 Respondents)</h2>
+
+<p>Rate each factor (1 = Low, 5 = High)</p>
+
+<div id="inputs"></div>
+
+<button onclick="calculate()">Compute Model</button>
+
+<pre id="output"></pre>
+
+<h3>📊 Probability Graph</h3>
+<canvas id="probChart"></canvas>
+
+<h3>📈 Utility Graph</h3>
+<canvas id="utilChart"></canvas>
+
+<script>
+
+// -----------------------------
+// Fixed setup
+// -----------------------------
+const options = ["Self-Drive", "Carpool", "E-hailing", "Public Transport"];
+const respondents = 3;   // ✅ ONLY 3 PEOPLE
+
+// -----------------------------
+// Create input form
+// -----------------------------
+const container = document.getElementById("inputs");
+
+for (let i = 0; i < respondents; i++) {
+  let div = document.createElement("div");
+  div.className = "card";
+
+  div.innerHTML = `
+    <h4>Respondent ${i + 1}</h4>
+
+    DE: <input type="number" id="de${i}" min="1" max="5"><br>
+    JQ: <input type="number" id="jq${i}" min="1" max="5"><br>
+    FA: <input type="number" id="fa${i}" min="1" max="5"><br>
+    COST: <input type="number" id="cost${i}" min="1" max="5"><br>
+  `;
+
+  container.appendChild(div);
+}
+
+// -----------------------------
+// Compute model
+// -----------------------------
+function calculate() {
+
+  let DE = [], JQ = [], FA = [], COST = [];
+
+  for (let i = 0; i < respondents; i++) {
+    DE[i] = parseFloat(document.getElementById("de"+i).value);
+    JQ[i] = parseFloat(document.getElementById("jq"+i).value);
+    FA[i] = parseFloat(document.getElementById("fa"+i).value);
+    COST[i] = parseFloat(document.getElementById("cost"+i).value);
+  }
+
+  // -----------------------------
+  // Transport attributes (fixed)
+  // -----------------------------
+  let DE_opt   = [9, 8, 5, 3];
+  let JQ_opt   = [6, 6, 7, 5];
+  let FA_opt   = [8, 7, 5, 4];
+  let COST_opt = [25, 10, 30, 5];
+
+  // -----------------------------
+  // Beta coefficients
+  // -----------------------------
+  let b1 = 0.5;
+  let b2 = 0.3;
+  let b3 = 0.4;
+  let b4 = -0.2;
+
+  // -----------------------------
+  // Utility calculation
+  // -----------------------------
+  let V = options.map((_, i) =>
+    b1 * DE_opt[i] +
+    b2 * JQ_opt[i] +
+    b3 * FA_opt[i] +
+    b4 * COST_opt[i]
+  );
+
+  // -----------------------------
+  // Logit probabilities
+  // -----------------------------
+  let expV = V.map(v => Math.exp(v));
+  let sum = expV.reduce((a,b)=>a+b,0);
+  let P = expV.map(v => v / sum);
+
+  // -----------------------------
+  // Output
+  // -----------------------------
+  let text = "=== DCM RESULTS ===\n\n";
+
+  options.forEach((opt, i) => {
+    text += `${opt}\nUtility: ${V[i].toFixed(2)}\nProbability: ${P[i].toFixed(3)}\n\n`;
+  });
+
+  let best = P.indexOf(Math.max(...P));
+  text += "MOST LIKELY CHOICE: " + options[best];
+
+  document.getElementById("output").innerText = text;
+
+  // -----------------------------
+  // Probability Chart
+  // -----------------------------
+  new Chart(document.getElementById("probChart"), {
+    type: "bar",
+    data: {
+      labels: options,
+      datasets: [{
+        label: "Probability",
+        data: P
+      }]
+    }
+  });
+
+  // -----------------------------
+  // Utility Chart
+  // -----------------------------
+  new Chart(document.getElementById("utilChart"), {
+    type: "bar",
+    data: {
+      labels: options,
+      datasets: [{
+        label: "Utility",
+        data: V
+      }]
+    }
+  });
+
+}
+
+</script>
+
+</body>
+</html>
